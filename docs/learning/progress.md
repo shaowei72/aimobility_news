@@ -4,7 +4,7 @@ Slice plan and rhythm: `.claude/skills/build-slice/SKILL.md` (run `/build-slice`
 
 | Slice | Status | Mode | Notes |
 |---|---|---|---|
-| 0 — `web/queries.py` shared module | Committed 2026-11-07; learning log pending | Scaffold | 5 tests in `tests/test_queries.py` |
+| 0 — `web/queries.py` shared module | Committed 2026-11-07; learning log concepts done 2026-11-24, "Pitfalls" and "Explain it" sections pending | Scaffold | 5 tests in `tests/test_queries.py` |
 | 1 — FastAPI hello + briefing (A1) | — | | |
 | 2 — Detail pages (A2) | — | | |
 | 3 — Archive, catch-up (B3, A3) | — | | |
@@ -101,3 +101,9 @@ Original plan:
    before (save a copy of the current output first to compare).
 6. Tests: `tests/test_queries.py` with a temporary database, for
    `load_its_rows` (latest run wins) and `local_day`.
+
+Learning log reviewed and revised 2026-11-24 (concepts sections: fixed the
+fixture answer — each test gets its own fresh copy; expanded
+connect_read_only, sqlite3.Row, pytest.raises). **Resume (still Slice 0):**
+user writes the "Pitfalls I hit" and "How I'd explain it" sections of
+`docs/learning/slice-00-queries.md`; then Slice 1.
