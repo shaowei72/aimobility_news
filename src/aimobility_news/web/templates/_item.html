@@ -1,0 +1,34 @@
+{# One ITS article (spec BR-3). Included inside a loop: `item` and `num`
+   come from the template that includes it. `loop` itself is NOT passed to
+   an include, so the loop copies loop.index into `num` with {% set %}. #}
+<article class="item">
+  <h3>
+    <span class="num">{{ num }}</span>
+    {{ item.title_en or item.title }}
+  </h3>
+  {% if item.title_en and item.title_en != item.title %}
+    <p class="original-title">{{ item.title }}</p>
+  {% endif %}
+
+  <p class="meta">
+    {{ item.source }} · {{ item.published_at | local_time }} · {{ item.digest_status }}
+    · {{ item.total_score }}
+    <span class="badge">T{{ item.transport_score }} A{{ item.ai_score }} G{{ item.gis_score }}</span>
+  </p>
+
+  {# Summary block (spec BR-4) #}
+  {% if item.summary %}
+    <p class="summary">{{ item.summary }}</p>
+    {% if item.why_it_matters %}
+      <p class="why"><strong>Why it matters:</strong> {{ item.why_it_matters }}</p>
+    {% endif %}
+  {% elif item.summary_error %}
+    <p class="missing">Summary failed: {{ item.summary_error }}</p>
+  {% else %}
+    <p class="missing">Published before summaries were stored</p>
+  {% endif %}
+
+  <p class="links">
+    <a href="{{ item.url }}" target="_blank" rel="noopener">Read original ↗</a>
+  </p>
+</article>

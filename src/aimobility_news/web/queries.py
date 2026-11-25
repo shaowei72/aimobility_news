@@ -77,6 +77,39 @@ def load_its_rows(conn: sqlite3.Connection, include_all: bool) -> list[sqlite3.R
             latest.append(row)
     return latest
 
+def latest_pipeline_run(conn: sqlite3.Connection) -> sqlite3.Row | None:
+    """The most recent pipeline run (spec BR-1), or None if there is none."""
+    return conn.execute(
+        """
+        SELECT run_id, started_at, code_version, settings
+        FROM runs WHERE kind LIKE 'pipeline%'
+        ORDER BY run_id DESC LIMIT 1
+        """
+    ).fetchone()
+
+
+def load_run_items(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:
+    """The ITS articles one run published, in digest order (spec BR-2, as
+    ranking.digest_order()): qualified, then notable with roundups last,
+    each group highest total first."""
+    return conn.execute(
+        """
+        SELECT d.digest_status, a.id, a.title, a.url, a.source, a.published_at,
+               s.total_score, s.transport_score, s.ai_score, s.gis_score, s.article_type,
+               m.title_en, m.summary, m.why_it_matters, m.error AS summary_error
+        FROM digest_items d
+        JOIN articles a       ON a.id = d.article_id
+        LEFT JOIN scores s    ON s.id = d.score_id
+        LEFT JOIN summaries m ON m.id = d.summary_id
+        WHERE d.run_id = ? AND d.published = 1 AND a.source <> ?
+        ORDER BY d.digest_status <> 'qualified',
+                 COALESCE(s.article_type = 'roundup', 0),
+                 s.total_score DESC
+        """,
+        (run_id, AIDB_SOURCE),
+    ).fetchall()
+
+
 # ------------------------------------------------------------
 # AI Daily Brief
 # ------------------------------------------------------------

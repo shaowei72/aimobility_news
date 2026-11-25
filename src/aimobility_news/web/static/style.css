@@ -1,0 +1,88 @@
+/* Reading-first styles (spec section 6): readable type, muted metadata,
+   light and dark themes following the operating system. */
+
+:root {
+  --bg: #fbfaf7;
+  --text: #1f1f1f;
+  --muted: #6b6b6b;
+  --rule: #e4e1da;
+  --accent: #1d5fa8;
+  --badge-bg: #eeebe4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181a;
+    --text: #e6e4df;
+    --muted: #9a9893;
+    --rule: #2c2d30;
+    --accent: #7fb0e8;
+    --badge-bg: #26272a;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 18px/1.6 Charter, "Iowan Old Style", Georgia, "Noto Serif SC", "Songti SC", serif;
+}
+
+main, .site-header {
+  max-width: 70ch;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header {
+  padding-top: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.brand {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  font-family: system-ui, sans-serif;
+}
+
+a { color: var(--accent); }
+
+h1 { font-size: 1.6rem; margin: 1.5rem 0 0.25rem; }
+
+h2 {
+  font: 600 0.8rem/1.4 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 2.5rem 0 0.5rem;
+}
+
+h3 { font-size: 1.15rem; margin: 0 0 0.25rem; }
+
+.run-line, .meta, .original-title, .links, .empty, .missing {
+  font: 0.85rem/1.5 system-ui, sans-serif;
+  color: var(--muted);
+}
+
+.item {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.num {
+  color: var(--muted);
+  font-weight: 400;
+  margin-right: 0.4rem;
+}
+
+.badge {
+  background: var(--badge-bg);
+  border-radius: 4px;
+  padding: 0 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary, .why { margin: 0.5rem 0; }
+.missing { font-style: italic; }

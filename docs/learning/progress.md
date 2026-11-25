@@ -5,7 +5,7 @@ Slice plan and rhythm: `.claude/skills/build-slice/SKILL.md` (run `/build-slice`
 | Slice | Status | Mode | Notes |
 |---|---|---|---|
 | 0 — `web/queries.py` shared module | Committed 2026-11-07; learning log concepts done 2026-11-24, "Pitfalls" and "Explain it" sections pending | Scaffold | 5 tests in `tests/test_queries.py` |
-| 1 — FastAPI hello + briefing (A1) | — | | |
+| 1 — FastAPI hello + briefing (A1) | In progress: parts 1-2 done 2026-11-25; part 3 (BR-5) next | Scaffold | Deps added: fastapi, uvicorn, jinja2, httpx (dev) |
 | 2 — Detail pages (A2) | — | | |
 | 3 — Archive, catch-up (B3, A3) | — | | |
 | 4 — FTS5 search (B1) | — | | |
@@ -107,3 +107,44 @@ fixture answer — each test gets its own fresh copy; expanded
 connect_read_only, sqlite3.Row, pytest.raises). **Resume (still Slice 0):**
 user writes the "Pitfalls I hit" and "How I'd explain it" sections of
 `docs/learning/slice-00-queries.md`; then Slice 1.
+
+Slice 1, part 1 done and reviewed (2026-11-24, Scaffold): `web/app.py`
+(`GET /` → `home_page`, returns JSON) and `web/__main__.py`
+(`uvicorn.run` on 127.0.0.1:8000) work; checked `/`, `/docs` and a 404.
+Learned: routes and decorators, uvicorn as the server, `python -m` runs a
+package's `__main__.py`, the `__name__ == "__main__"` guard, why the app is
+not in `web/__init__.py`, parentheses vs commas for tuples. Uncommitted.
+Optional break exercise not yet done (`@app.gett` → error at import time).
+Tidy-up pending: replace the `TODO (you)` comment blocks, drop the extra
+parentheses in `return`.
+**Resume: Slice 1, part 2** — Jinja2 templates (`base.html` + inheritance),
+then the briefing page at `/` (BR-1, BR-2, BR-3, BR-4, BR-8) with a base
+stylesheet, using `load_its_rows` / `load_episodes` / `story_urls`. Then
+run-and-break, recap, learning log `docs/learning/slice-01-fastapi.md`.
+
+Slice 1 part 2 scaffold written 2026-11-24: `queries.py` gained
+`latest_pipeline_run` and `load_run_items` (digest order as
+`ranking.digest_order()`); `app.py` renders `briefing.html` (extends
+`base.html`, includes `_item.html`) with a `local_time` filter and
+`/static/style.css`. Renders with 200 OK; 54 tests pass. Part 1 tidied.
+**Resume: user fills TODO 3 (`app.py`, split items), TODO 4
+(`briefing.html`, Also notable section), TODO 5 (`_item.html`, summary
+block, BR-4); then Claude reviews.** Part 3 after: AI Daily Brief section
+(BR-5), run-and-break, learning log.
+
+Slice 1 part 2 done and reviewed (2026-11-25, Scaffold): TODO 3 (split
+items, a for loop with if/elif), TODO 4 ("Also notable" section in
+`{% if notable %}`), TODO 5 (summary block, nested if/elif/else) filled by
+the user; TODO comments cleaned up by Claude. Page renders 200 OK, 54 tests
+pass. Uncommitted. Learned: `elif`, not `elseif` (SyntaxError when the file
+loads); a stray `{% endblock %}` → TemplateSyntaxError "unknown tag", and
+Jinja tracebacks point at the template file and line; `loop` is NOT passed
+to `{% include %}` (`item` and `{% set %}` variables are), so
+`{% set num = loop.index %}` hands the counter over (a Claude scaffold bug,
+hidden while `qualified` was empty); a missing variable renders as "" with
+no error (StrictUndefined would catch it: optional micro-exercise); Jinja
+does not check HTML (`class=""summary"`, a missing `<`), so check with
+View Source.
+**Resume: Slice 1 part 3** — AI Daily Brief section (BR-5), then
+run-and-break, recap, learning log `docs/learning/slice-01-fastapi.md`.
+Slice 0 learning log "Pitfalls" / "Explain it" sections still pending.

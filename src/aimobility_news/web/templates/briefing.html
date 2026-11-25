@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Briefing — {{ heading }}{% endblock %}
+
+{% block content %}
+<h1>Daily Briefing — {{ heading }}</h1>
+<p class="run-line">
+  Run {{ run_time }} · {{ qualified | length }} ITS articles
+  · {{ notable | length }} also notable · {{ model }}
+</p>
+
+<section>
+  <h2>Intelligent Transportation System (ITS)</h2>
+  {% for item in qualified %}
+    {% set num = loop.index %}
+    {% include "_item.html" %}
+  {% else %}
+    <p class="empty">No article qualified in this run.</p>
+  {% endfor %}
+</section>
+
+{% if notable %}
+<section>
+  <h2>Also notable</h2>
+  {% for item in notable %}
+    {% set num = loop.index %}
+    {% include "_item.html" %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% endblock %}
