@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -15,7 +15,11 @@ from .queries import (
     DEFAULT_DB,
     connect_read_only,
     latest_pipeline_run,
+    load_article,
+    load_article_runs,
     load_episodes,
+    load_latest_score,
+    load_latest_summary,
     load_run_aidb,
     load_run_items,
     story_urls,
@@ -143,5 +147,37 @@ def home_page(request: Request):
             "notable": notable,
             "headlines": headlines,
             "episodes": episodes,
+        },
+    )
+
+
+@app.get("/article/{article_id}", response_class=HTMLResponse)
+def article_page(request: Request, article_id: int):
+    """Everything known about one ITS article (spec 5.3, A2)."""
+    conn = connect_read_only(DEFAULT_DB)
+    try:
+        article = load_article(conn, article_id)
+    
+        if article is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Article not found"
+            )
+        else:
+            summary = load_latest_summary(conn, article_id)
+            score = load_latest_score(conn, article_id)
+            runs = load_article_runs(conn, article_id)
+    finally:
+        conn.close()
+
+    return templates.TemplateResponse(
+        request,
+        "article.html",
+        {
+            "article": article,
+            "summary": summary,
+            "score": score,
+            "runs": runs,
+            "latest": runs[0] if runs else None,  # status badges (5.3 item 1)
         },
     )

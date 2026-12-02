@@ -6,7 +6,7 @@ Slice plan and rhythm: `.claude/skills/build-slice/SKILL.md` (run `/build-slice`
 |---|---|---|---|
 | 0 — `web/queries.py` shared module | Committed 2026-11-07; learning log concepts done 2026-11-24, "Pitfalls" and "Explain it" sections pending | Scaffold | 5 tests in `tests/test_queries.py` |
 | 1 — FastAPI hello + briefing (A1) | Done 2026-12-02 (parts 1-3; learning log reviewed) | Scaffold | Deps added: fastapi, uvicorn, jinja2, httpx (dev) |
-| 2 — Detail pages (A2) | — | | |
+| 2 — Detail pages (A2) | In progress: part 1 (/article/<id>) done 2026-12-02; part 2 (AIDB pages) next | Scaffold | |
 | 3 — Archive, catch-up (B3, A3) | — | | |
 | 4 — FTS5 search (B1) | — | | |
 | 5 — Facet filters (B2) | — | | |
@@ -192,3 +192,26 @@ as concrete happened → error → fix entries. Run-and-break step skipped
 **Resume: Slice 2 — detail pages (A2)**: path params, HTTPException,
 `url_for`. Suggested mode: Scaffold. Slice 0 log "Pitfalls" / "Explain it"
 sections still pending.
+
+Slice 2 part 1 done and reviewed (2026-12-02, Scaffold, uncommitted):
+`/article/{article_id}` (spec 5.3 sections 1-4 + text; classification
+explanation and total formula are Slice 6, D2). Claude wrote
+`load_latest_summary`, `load_latest_score`, `load_article_runs`,
+`article.html`, table CSS. User wrote TODO 1 (`load_article`), TODO 2a
+(route + `article_id: int`), TODO 2b (404 via HTTPException), TODO 3
+(Details → link with `url_for` in `_item.html`). Learned: a REPL import is a
+snapshot (restart after edits); `id` vs `article_id`; SQL `AND` is a logical
+operator (`summary and content` = one boolean column; `row.keys()` caught
+it); 422 (bad input, from the type hint) vs 404 (ours: no such row; or
+FastAPI's "Not Found": no route) vs 500; without the 404 the page rendered
+an empty "article" with 200 (Jinja: None.attr → ""), worse than a crash;
+`raise` exits, `finally` still closes; guard clauses (the `else:` after
+`raise` is optional, left in); `{# #}` hints are explanation, not code to
+paste; `url_for` comes from Starlette's Jinja2Templates (`env.globals`,
+`@pass_context` reads `request` from the context; route name = function
+name; absolute URL). Optional: move `·` outside the Details link; try
+`url_for('article_pag')` → NoMatchFound.
+**Resume: Slice 2 part 2** — `/aidb/<date>` (AS-1) and
+`/aidb/<date>/<story>` (AS-2; AS-3 story-set switch probably later), reusing
+`aidb_items`/`story_urls`; then run-and-break (422/404/NoMatchFound), recap,
+learning log `docs/learning/slice-02-detail-pages.md`, commit if asked.

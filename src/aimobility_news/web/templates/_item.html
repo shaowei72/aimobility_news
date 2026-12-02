@@ -30,5 +30,6 @@
 
   <p class="links">
     <a href="{{ item.url }}" target="_blank" rel="noopener">Read original ↗</a>
+    <a href="{{ url_for('article_page', article_id=item.id) }}">· Details → </a>
   </p>
 </article>

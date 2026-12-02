@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{# One ITS article (spec 5.3, A2). Sections top to bottom: header, digest
+   summary, scores, run history, article text. The classification
+   explanation and total formula come in Slice 6 (D2). #}
+
+{% block title %}{{ (summary and summary.title_en) or article.title }}{% endblock %}
+
+{% block content %}
+
+{# 1. Header: English title first when present (AD-4) #}
+<h1>{{ (summary and summary.title_en) or article.title }}</h1>
+{% if summary and summary.title_en and summary.title_en != article.title %}
+  <p class="original-title">{{ article.title }}</p>
+{% endif %}
+<p class="meta">
+  {{ article.source }} · {{ article.published_at | local_time }}
+  {% if latest %}
+    · <span class="badge">{{ latest.digest_status }}</span>
+    {% if latest.published %}<span class="badge">published</span>{% endif %}
+  {% endif %}
+  · <a href="{{ article.url }}" target="_blank" rel="noopener">Read original ↗</a>
+</p>
+
+{# 2. Digest summary #}
+<h2>Digest summary</h2>
+{% if summary and summary.summary %}
+  <p class="summary">{{ summary.summary }}</p>
+  {% if summary.why_it_matters %}
+    <p class="why"><strong>Why it matters:</strong> {{ summary.why_it_matters }}</p>
+  {% endif %}
+  <p class="meta">{{ summary.summarised_by }} · {{ summary.summarised_at | local_time }}</p>
+{% elif summary and summary.error %}
+  <p class="missing">Summary failed: {{ summary.error }}</p>
+{% else %}
+  <p class="missing">No digest summary stored (only published articles are
+    summarised, and early runs did not store summaries)</p>
+{% endif %}
+
+{# 3. Scores (basic panel) #}
+<h2>Scores</h2>
+{% if score and not score.error %}
+  <table class="scores">
+    <tr><th>Transport</th><td class="num-cell">{{ score.transport_score }}</td><td>{{ score.transport_reason }}</td></tr>
+    <tr><th>AI</th><td class="num-cell">{{ score.ai_score }}</td><td>{{ score.ai_reason }}</td></tr>
+    <tr><th>GIS</th><td class="num-cell">{{ score.gis_score }}</td><td>{{ score.gis_reason }}</td></tr>
+    <tr><th>Total</th><td class="num-cell">{{ score.total_score }}</td><td></td></tr>
+  </table>
+  <p class="meta">
+    {{ score.scored_by }} · {{ score.scored_at | local_time }}
+    · code {{ score.code_version or "?" }} · saw: {{ score.text_label or "?" }}
+  </p>
+{% elif score %}
+  <p class="missing">Scoring failed: {{ score.error }}</p>
+{% else %}
+  <p class="missing">Not scored</p>
+{% endif %}
+
+{# 4. Run history #}
+<h2>Run history</h2>
+{% if runs %}
+  <table class="runs">
+    <tr><th>Run</th><th>Status</th><th>Published</th><th>Section</th><th>Total</th></tr>
+    {% for run in runs %}
+      <tr>
+        <td>{{ run.run_id }}</td>
+        <td>{{ run.digest_status }}</td>
+        <td>{{ "yes" if run.published else "" }}</td>
+        <td>{{ run.section or "" }}</td>
+        <td class="num-cell">{{ run.total_score if run.total_score is not none else "" }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+{% else %}
+  <p class="missing">No pipeline run has seen this article</p>
+{% endif %}
+
+{# 5. Article text, collapsed by default (Chinese shown as is, AD-4) #}
+<h2>Article text</h2>
+{% if article.summary %}
+  <details>
+    <summary>Feed summary</summary>
+    <p>{{ article.summary }}</p>
+  </details>
+{% endif %}
+{% if article.content %}
+  <details>
+    <summary>Full text ({{ article.content.split() | length }} words)</summary>
+    <div class="article-text">{{ article.content }}</div>
+  </details>
+{% endif %}
+{% if not article.summary and not article.content %}
+  <p class="missing">No text stored</p>
+{% endif %}
+
+{% endblock %}

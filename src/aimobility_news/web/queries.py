@@ -111,6 +111,70 @@ def load_run_items(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:
 
 
 # ------------------------------------------------------------
+# One article (spec 5.3, A2)
+# ------------------------------------------------------------
+
+def load_article(conn: sqlite3.Connection, article_id: int) -> sqlite3.Row | None:
+    """The article itself (header and text), or None if there is no such id."""
+    return conn.execute(
+        """
+        SELECT id, url, title, source, published_at, summary, content
+        FROM articles
+        WHERE id = ?
+        """,
+        (article_id,),
+    ).fetchone()
+
+
+
+def load_latest_summary(conn: sqlite3.Connection, article_id: int) -> sqlite3.Row | None:
+    """The newest digest summary of the article (5.3 item 2), or None."""
+    return conn.execute(
+        """
+        SELECT title_en, summary, why_it_matters, summarised_by, summarised_at, error
+        FROM summaries
+        WHERE article_id = ?
+        ORDER BY summarised_at DESC
+        LIMIT 1
+        """,
+        (article_id,),
+    ).fetchone()
+
+
+def load_latest_score(conn: sqlite3.Connection, article_id: int) -> sqlite3.Row | None:
+    """The newest score of the article (5.3 item 3, the basic panel; the
+    classification explanation is Slice 6, D2), or None."""
+    return conn.execute(
+        """
+        SELECT scored_by, scored_at, code_version, text_label,
+               transport_score, transport_reason, ai_score, ai_reason,
+               gis_score, gis_reason, total_score, error
+        FROM scores
+        WHERE article_id = ?
+        ORDER BY scored_at DESC
+        LIMIT 1
+        """,
+        (article_id,),
+    ).fetchone()
+
+
+def load_article_runs(conn: sqlite3.Connection, article_id: int) -> list[sqlite3.Row]:
+    """Run history (5.3 item 4): one row per pipeline run that saw the
+    article, newest first."""
+    return conn.execute(
+        """
+        SELECT d.run_id, d.digest_status, d.published, d.section, s.total_score
+        FROM digest_items d
+        JOIN runs r        ON r.run_id = d.run_id
+        LEFT JOIN scores s ON s.id = d.score_id
+        WHERE d.article_id = ? AND r.kind LIKE 'pipeline%'
+        ORDER BY d.run_id DESC
+        """,
+        (article_id,),
+    ).fetchall()
+
+
+# ------------------------------------------------------------
 # AI Daily Brief
 # ------------------------------------------------------------
 
