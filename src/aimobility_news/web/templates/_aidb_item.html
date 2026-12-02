@@ -1,0 +1,36 @@
+{# One AI Daily Brief story (spec BR-5): headline, AI score, time window,
+   summary expandable to key points, episode link. `item` and `num` come
+   from the including template; see app.aidb_items() for the dict's keys. #}
+<article class="item">
+  <h3>
+    <span class="num">{{ num }}</span>
+    {{ item.summary.headline or item.title }}
+  </h3>
+
+  <p class="meta">
+    AI {{ item.ai_score }}
+    · {{ item.window.start }}–{{ item.window.end }}
+    {% if not item.published %}· not published{% endif %}
+  </p>
+
+  {% if item.summary.summary %}
+    <p class="summary">{{ item.summary.summary }}</p>
+  {% else %}
+    <p class="missing">No summary for this story</p>
+  {% endif %}
+
+  {% if item.summary.key_points %}
+    <details>
+      <summary>Key Points</summary>
+      <ul>
+      {% for key_point in item.summary.key_points %}
+          <li> {{key_point}}</li>
+      {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  <p class="links">
+    <a href="{{ item.episode_url }}" target="_blank" rel="noopener">Episode ↗</a>
+  </p>
+</article>

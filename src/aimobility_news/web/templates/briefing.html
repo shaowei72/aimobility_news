@@ -6,7 +6,8 @@
 <h1>Daily Briefing — {{ heading }}</h1>
 <p class="run-line">
   Run {{ run_time }} · {{ qualified | length }} ITS articles
-  · {{ notable | length }} also notable · {{ model }}
+  · {{ notable | length }} also notable · {{ headlines | length }} AI headlines
+  · {{ model }}
 </p>
 
 <section>
@@ -25,6 +26,32 @@
   {% for item in notable %}
     {% set num = loop.index %}
     {% include "_item.html" %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{# AI Daily Brief (spec BR-5). Empty headlines is a normal state (decision 4). #}
+{% if headlines or episodes %}
+<section>
+  <h2>AI Daily Brief</h2>
+  {% for item in headlines %}
+    {% set num = loop.index %}
+    {% include "_aidb_item.html" %}
+  {% else %}
+    {% for ep in episodes %}
+      <p class="episode">
+        <a href="{{ ep.url }}" target="_blank" rel="noopener">{{ ep.title }}</a>
+        · {{ ep.date }}
+      </p>
+      <p class="empty">No stories reached the AI headline threshold.</p>
+      <details>
+        <summary>{{ ep["items"] | length }} stories with their scores</summary>
+        {% for item in ep["items"] %}
+          {% set num = loop.index %}
+          {% include "_aidb_item.html" %}
+        {% endfor %}
+      </details>
+    {% endfor %}
   {% endfor %}
 </section>
 {% endif %}

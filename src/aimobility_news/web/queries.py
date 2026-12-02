@@ -114,6 +114,25 @@ def load_run_items(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:
 # AI Daily Brief
 # ------------------------------------------------------------
 
+def load_run_aidb(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:
+    """All AI Daily Brief stories one run saw, published or not (spec BR-5),
+    in AI-headline order (as ranking.select_ai_headlines()): highest AI
+    score first, then total. The text (summary, key points, time window) is
+    not here: it is in the episode's story set, matched by URL."""
+    return conn.execute(
+        """
+        SELECT d.digest_status, d.published, a.title, a.url, a.published_at,
+               s.ai_score, s.total_score
+        FROM digest_items d
+        JOIN articles a    ON a.id = d.article_id
+        LEFT JOIN scores s ON s.id = d.score_id
+        WHERE d.run_id = ? AND a.source = ?
+        ORDER BY s.ai_score DESC, s.total_score DESC
+        """,
+        (run_id, AIDB_SOURCE),
+    ).fetchall()
+
+
 def load_episodes(conn: sqlite3.Connection, since: str, until: str, model: str) -> list[dict]:
     """One story set per episode. Prefers a set whose model starts with
     `model` (e.g. "openai"), otherwise the most recently saved."""

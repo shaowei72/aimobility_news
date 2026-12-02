@@ -11,7 +11,15 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .queries import DEFAULT_DB, connect_read_only, latest_pipeline_run, load_run_items
+from .queries import (
+    DEFAULT_DB,
+    connect_read_only,
+    latest_pipeline_run,
+    load_episodes,
+    load_run_aidb,
+    load_run_items,
+    story_urls,
+)
 
 WEB_DIR = Path(__file__).parent
 
@@ -38,6 +46,65 @@ templates.env.filters["local_time"] = local_time
 
 
 # ------------------------------------------------------------
+# AI Daily Brief: join the run's digest rows to the story-set text
+# ------------------------------------------------------------
+
+def aidb_items(conn, run_id: str, model: str) -> tuple[list[dict], list[dict]]:
+    """(headlines, episodes) for one run (spec BR-5).
+
+    headlines: the published AI headlines, in AI-headline order.
+    episodes:  the episodes the run saw, each with all its stories
+               (for the "nothing reached the threshold" state).
+    Each story dict holds the row's title/score plus the story set's text.
+    """
+    rows = load_run_aidb(conn, run_id)
+    if not rows:
+        return [], []
+
+    # Episode date = the article's published day (stored as YYYY-MM-DDT23:59:59Z)
+    dates = sorted({row["published_at"][:10] for row in rows})
+    # Prefer the story set written by the run's scoring provider ("ollama", "openai")
+    episodes = load_episodes(conn, dates[0], dates[-1], model.split(":")[0])
+    episodes = [ep for ep in episodes if ep["date"] in dates]
+
+    # Index every story by its URL, remembering which episode it came from.
+    # story_urls() rebuilds the URLs exactly as the pipeline stored them.
+    by_url = {}
+    for ep in episodes:
+        stories = ep["result"]["stories"]
+        for url, story in zip(story_urls(stories), stories):
+            by_url[url] = (ep, story)
+
+    headlines = []
+    for ep in episodes:
+        ep["items"] = []
+
+    for row in rows:
+        # A row whose story is not in the loaded story sets (e.g. split by
+        # another model) has no text to show: skip it rather than crash.
+        found = by_url.get(row["url"])
+        if found is None:
+            continue
+        ep, story = found
+
+        item = {
+            "title":         row["title"],
+            "url":           row["url"],
+            "ai_score":      row["ai_score"],
+            "published":     row["published"],
+            "window":        story["window"],             # {"start", "end"}
+            "summary":       story.get("summary") or {},  # {"headline", "summary", "key_points"}
+            "episode_url":   ep["url"],
+            "episode_title": ep["title"],
+        }
+        ep["items"].append(item)  # every story, for the episode view
+        if item["published"]:     # 1/0 from digest_items.published
+            headlines.append(item)
+
+    return headlines, episodes
+
+
+# ------------------------------------------------------------
 # Routes
 # ------------------------------------------------------------
 
@@ -48,12 +115,13 @@ def home_page(request: Request):
     try:
         run = latest_pipeline_run(conn)
         items = load_run_items(conn, run["run_id"])
+        model = json.loads(run["settings"] or "{}").get("models", {}).get("scoring", "")
+        headlines, episodes = aidb_items(conn, run["run_id"], model)
     finally:
         conn.close()
 
     # run_id is "YYYY-MM-DD HH:MM:SS" in local time
     run_time = datetime.fromisoformat(run["run_id"])
-    model = json.loads(run["settings"] or "{}").get("models", {}).get("scoring", "")
 
     # Split into the two briefing sections; the query already gives digest order.
     qualified = []
@@ -73,5 +141,7 @@ def home_page(request: Request):
             "model": model,
             "qualified": qualified,
             "notable": notable,
+            "headlines": headlines,
+            "episodes": episodes,
         },
     )

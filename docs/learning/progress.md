@@ -5,7 +5,7 @@ Slice plan and rhythm: `.claude/skills/build-slice/SKILL.md` (run `/build-slice`
 | Slice | Status | Mode | Notes |
 |---|---|---|---|
 | 0 — `web/queries.py` shared module | Committed 2026-11-07; learning log concepts done 2026-11-24, "Pitfalls" and "Explain it" sections pending | Scaffold | 5 tests in `tests/test_queries.py` |
-| 1 — FastAPI hello + briefing (A1) | In progress: parts 1-2 done 2026-11-25; part 3 (BR-5) next | Scaffold | Deps added: fastapi, uvicorn, jinja2, httpx (dev) |
+| 1 — FastAPI hello + briefing (A1) | Done 2026-12-02 (parts 1-3; learning log reviewed) | Scaffold | Deps added: fastapi, uvicorn, jinja2, httpx (dev) |
 | 2 — Detail pages (A2) | — | | |
 | 3 — Archive, catch-up (B3, A3) | — | | |
 | 4 — FTS5 search (B1) | — | | |
@@ -148,3 +148,47 @@ View Source.
 **Resume: Slice 1 part 3** — AI Daily Brief section (BR-5), then
 run-and-break, recap, learning log `docs/learning/slice-01-fastapi.md`.
 Slice 0 learning log "Pitfalls" / "Explain it" sections still pending.
+
+Slice 1 part 3 scaffold written 2026-11-26 (Scaffold, uncommitted):
+`queries.load_run_aidb` (all AIDB rows of a run, AI-headline order);
+`app.aidb_items()` loads the run's episodes and indexes stories by URL;
+`briefing.html` AI Daily Brief section incl. the empty state (latest run
+2026-11-25 08:47 published no AI headlines, so today shows the empty state);
+new `_aidb_item.html`; `<details>` CSS. Renders 200 OK, 54 tests pass.
+Briefing covered: JSON column → dicts (`json.loads`, Jinja `.key`), joining
+two sources with a dict keyed by URL (`.get()` vs `[]`), `<details>`/`<summary>`.
+**Resume: user fills TODO 6 (`app.py`, the loop in `aidb_items`) — success =
+"2 stories with their scores" on `/`; then TODO 7 (`_aidb_item.html`, key
+points in `<details>`); Claude reviews.** Then run-and-break, recap,
+learning log `docs/learning/slice-01-fastapi.md`.
+
+Slice 1 part 3 TODO 6-7 done and reviewed (2026-12-02, Scaffold,
+uncommitted). TODO 6 (`aidb_items` loop) re-explained: two halves joined by
+URL (DB rows have scores, story sets have text), `by_url` index of
+`(ep, story)` tuples, `.get()` + `continue`, `ep["items"]` vs `ep.items`
+(dict method); also `set.add`/`seen` in `story_urls`, `a, b = [], set()`
+unpacking vs `seen = [], set()` (a tuple), `{}` is a dict. TODO 7 (key
+points in `<details>`) took several rounds. Learned: Jinja blocks close
+innermost-first ("looking for 'endfor'"); a `for` has its own `{% else %}`;
+only what is between `for`/`endfor` repeats (4 `<ul>` vs 24 `</ul>` when
+`</ul>` sat inside the loop); `<details">` is an unknown element
+`details"`; `<summary>` is the label, the content goes inside `<details>`;
+checking pages from PowerShell (`Invoke-WebRequest -UseBasicParsing`,
+TestClient script, `$env:PYTHONIOENCODING = "utf-8"`, tag counts). Page 200
+with 4 AIDB headlines (latest run after the catch-up), 54 tests pass.
+**Resume: Slice 1 wrap-up** — run-and-break (e.g. `@app.gett`), recap,
+user writes `docs/learning/slice-01-fastapi.md`, commit if asked. Slice 0
+log "Pitfalls" / "Explain it" sections still pending.
+
+Slice 1 done (2026-12-02). Learning log `docs/learning/slice-01-fastapi.md`
+reviewed over several rounds: concepts, HTML pieces and the request flow are
+accurate (fixed: `block` is a slot base declares and a child overrides;
+`by_url` is the lookup built before the join; `{{ }}` outputs, the dict
+passes; a set is an unordered collection, not a list or a tuple). Optional
+polish left to the user: "your" phrasing in Routes/Jinja, `by_url` contents
+(URL → `(episode, story)`), "decorated" not "decorator" function, Pitfalls
+as concrete happened → error → fix entries. Run-and-break step skipped
+(`@app.gett` still available as an exercise).
+**Resume: Slice 2 — detail pages (A2)**: path params, HTTPException,
+`url_for`. Suggested mode: Scaffold. Slice 0 log "Pitfalls" / "Explain it"
+sections still pending.
