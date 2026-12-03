@@ -3,7 +3,7 @@
 Run with: uv run python -m aimobility_news.web   (see __main__.py)
 """
 import json
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -17,6 +17,7 @@ from .queries import (
     latest_pipeline_run,
     load_article,
     load_article_runs,
+    load_episode_rows,
     load_episodes,
     load_latest_score,
     load_latest_summary,
@@ -99,6 +100,7 @@ def aidb_items(conn, run_id: str, model: str) -> tuple[list[dict], list[dict]]:
             "window":        story["window"],             # {"start", "end"}
             "summary":       story.get("summary") or {},  # {"headline", "summary", "key_points"}
             "episode_url":   ep["url"],
+            "episode_date":  ep["date"],                  # for url_for('aidb_episode_page')
             "episode_title": ep["title"],
         }
         ep["items"].append(item)  # every story, for the episode view
@@ -106,6 +108,28 @@ def aidb_items(conn, run_id: str, model: str) -> tuple[list[dict], list[dict]]:
             headlines.append(item)
 
     return headlines, episodes
+
+
+def episode_stories(episode: dict, rows: list) -> list[dict]:
+    """Every story of one episode's story set, in episode order, with its
+    status from load_episode_rows() joined on by URL (spec AS-1)."""
+    status_by_url = {row["url"]: row for row in rows}
+    stories = episode["result"]["stories"]
+
+    items = []
+    for url, story in zip(story_urls(stories), stories):
+        row = status_by_url.get(url)  # None: the story set has it, no run scored it
+        items.append({
+            "id":            story["id"],             # "headlines-1": the story's URL key (AS-2, later)
+            "section":       story.get("section", ""),
+            "title":         story["title"],
+            "window":        story["window"],
+            "summary":       story.get("summary") or {},
+            "ai_score":      row["ai_score"] if row else None,
+            "digest_status": row["digest_status"] if row else None,
+            "published":     row["published"] if row else 0,
+        })
+    return items
 
 
 # ------------------------------------------------------------
@@ -150,7 +174,6 @@ def home_page(request: Request):
         },
     )
 
-
 @app.get("/article/{article_id}", response_class=HTMLResponse)
 def article_page(request: Request, article_id: int):
     """Everything known about one ITS article (spec 5.3, A2)."""
@@ -179,5 +202,32 @@ def article_page(request: Request, article_id: int):
             "score": score,
             "runs": runs,
             "latest": runs[0] if runs else None,  # status badges (5.3 item 1)
+        },
+    )
+
+@app.get("/aidb/{episode_date}", response_class=HTMLResponse)
+def aidb_episode_page(request: Request, episode_date: date):
+    """One AI Daily Brief episode with all its stories (spec 5.4, AS-1)."""
+    day = str(episode_date)  # date -> "2026-12-01", the form the DB stores
+    conn = connect_read_only(DEFAULT_DB)
+    try:
+        episodes = load_episodes(conn, day, day, "openai")
+        if len(episodes) == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="Episode not found"
+            )
+        else:
+            episode = episodes[0]
+            rows = load_episode_rows(conn, day)
+    finally:
+        conn.close()
+
+    return templates.TemplateResponse(
+        request,
+        "aidb_episode.html",
+        {
+            "episode": episode,
+            "stories": episode_stories(episode, rows),
         },
     )

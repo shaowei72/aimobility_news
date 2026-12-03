@@ -6,7 +6,7 @@ Slice plan and rhythm: `.claude/skills/build-slice/SKILL.md` (run `/build-slice`
 |---|---|---|---|
 | 0 — `web/queries.py` shared module | Committed 2026-11-07; learning log concepts done 2026-11-24, "Pitfalls" and "Explain it" sections pending | Scaffold | 5 tests in `tests/test_queries.py` |
 | 1 — FastAPI hello + briefing (A1) | Done 2026-12-02 (parts 1-3; learning log reviewed) | Scaffold | Deps added: fastapi, uvicorn, jinja2, httpx (dev) |
-| 2 — Detail pages (A2) | In progress: part 1 (/article/<id>) done 2026-12-02; part 2 (AIDB pages) next | Scaffold | |
+| 2 — Detail pages (A2) | In progress: part 1 (/article/<id>) done 2026-12-02; part 2a (/aidb/<date>, AS-1) done 2026-12-03; AS-2 story page next | Scaffold | |
 | 3 — Archive, catch-up (B3, A3) | — | | |
 | 4 — FTS5 search (B1) | — | | |
 | 5 — Facet filters (B2) | — | | |
@@ -215,3 +215,34 @@ name; absolute URL). Optional: move `·` outside the Details link; try
 `/aidb/<date>/<story>` (AS-2; AS-3 story-set switch probably later), reusing
 `aidb_items`/`story_urls`; then run-and-break (422/404/NoMatchFound), recap,
 learning log `docs/learning/slice-02-detail-pages.md`, commit if asked.
+
+Slice 2 part 2a done and reviewed (2026-12-03, Scaffold, committed):
+`/aidb/{episode_date}` episode page (AS-1). Claude wrote `episode_stories()`
+(story set joined to statuses by URL), `aidb_episode.html`, and
+`episode_date` on the briefing's AIDB items. User wrote TODO 4
+(`load_episode_rows`: latest pipeline row per story URL), TODO 5
+(`episode_date: date` hint; 404 when no episode), TODO 6 ("All stories →"
+link from `_aidb_item.html` with `url_for`). Learned: `ORDER BY ... DESC`
+only sorts, the `seen` loop picks; without it a dict comprehension keeps
+the LAST row = the oldest run (silent bug, hidden on clean dates like
+12-01, shown on 11-04); clean test data can hide a bug; SQLite
+`OperationalError: near "FROM"` = the mistake is just before (trailing
+comma); Python needs commas between arguments, and a `SyntaxError` stops
+the whole module from importing (every page down); `[]` is not `None`
+(`if not episodes:` / `len(...) == 0`, then `episodes[0]`); an f-string in
+the parameter tuple builds a value (safe), in the SQL text it builds SQL;
+`url_for(context, name, /, **path_params)`: path params are keyword-only,
+the keyword = the `{...}` name in the decorator's path (TypeError "3
+positional arguments" when passed positionally); which route renders which
+template, and includes vs separate pages. Observed: 2026-11-05 has 11
+scored rows but the openai story set shows 9 stories: the other 2 belong
+to the Ollama split (motivates AS-3).
+Not done: run-and-break (`date=` in url_for → NoMatchFound; is
+`/aidb/2026-12-1` accepted or 422?).
+**Resume: Slice 2 part 2b** — AS-2 story page `/aidb/{episode_date}/{story_id}`
+(two path params; headline, summary, key points, window, episode link at
+that point, scoring panel with AI score emphasised and the AIDB headline
+rule); link each story row on the episode page to it. AS-3 (story-set
+switch) after or with it. Then recap, learning log
+`docs/learning/slice-02-detail-pages.md`. Slice 0 log "Pitfalls" /
+"Explain it" sections still pending.

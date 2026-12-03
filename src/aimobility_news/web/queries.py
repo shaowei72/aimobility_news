@@ -197,6 +197,34 @@ def load_run_aidb(conn: sqlite3.Connection, run_id: str) -> list[sqlite3.Row]:
     ).fetchall()
 
 
+def load_episode_rows(conn: sqlite3.Connection, episode_date: str) -> list[sqlite3.Row]:
+    """Status of every story of one episode (spec AS-1): one row per AIDB
+    article of that day, from the latest pipeline run that saw it.
+    Columns: url, digest_status, published, section, ai_score, total_score."""
+    rows = conn.execute(
+        """
+        SELECT d.run_id, d.digest_status, d.published, d.section,
+               a.url, a.source, a.published_at,
+               s.ai_score, s.total_score
+        FROM digest_items d
+        JOIN runs r       ON r.run_id = d.run_id
+        JOIN articles a   ON a.id = d.article_id
+        LEFT JOIN scores s    ON s.id = d.score_id
+        WHERE r.kind LIKE 'pipeline%' AND a.source = ? AND a.published_at LIKE ?
+        ORDER BY d.run_id DESC
+        """,
+        (AIDB_SOURCE, f"{episode_date}%"),
+    ).fetchall()
+
+    latest, seen = [], set()
+    for row in rows:
+        if row["url"] not in seen:
+            seen.add(row["url"])
+            latest.append(row)
+    return latest
+
+
+
 def load_episodes(conn: sqlite3.Connection, since: str, until: str, model: str) -> list[dict]:
     """One story set per episode. Prefers a set whose model starts with
     `model` (e.g. "openai"), otherwise the most recently saved."""

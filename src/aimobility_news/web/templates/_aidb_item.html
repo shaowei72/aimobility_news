@@ -32,5 +32,6 @@
 
   <p class="links">
     <a href="{{ item.episode_url }}" target="_blank" rel="noopener">Episode ↗</a>
+    <a href="{{ url_for('aidb_episode_page', episode_date=item.episode_date) }}">· All stories → </a>
   </p>
 </article>

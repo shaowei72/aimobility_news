@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{# One AI Daily Brief episode (spec 5.4, AS-1): title, lead, episode link,
+   story-set model, and every story with headline, AI score, section, time
+   window and status. `stories` comes from app.episode_stories(). The story
+   page (AS-2) and the story-set switch (AS-3) come later. #}
+
+{% block title %}{{ episode.title }}{% endblock %}
+
+{% block content %}
+<h1>{{ episode.title }}</h1>
+<p class="meta">
+  AI Daily Brief · {{ episode.date }}
+  · story set by {{ episode.model }}
+  · <a href="{{ episode.url }}" target="_blank" rel="noopener">Episode ↗</a>
+</p>
+
+{% if episode.lead %}
+  <p class="summary">{{ episode.lead }}</p>
+{% endif %}
+
+<h2>{{ stories | length }} stories</h2>
+<table>
+  <thead>
+    <tr><th>#</th><th>Story</th><th>Section</th><th>Time</th><th>AI</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+  {% for story in stories %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ story.summary.headline or story.title }}</td>
+      <td>{{ story.section }}</td>
+      <td>{{ story.window.start }}–{{ story.window.end }}</td>
+      <td>{{ story.ai_score if story.ai_score is not none else "–" }}</td>
+      <td>
+        {% if story.digest_status %}
+          <span class="badge">{{ story.digest_status }}</span>
+          {% if story.published %}<span class="badge">published</span>{% endif %}
+        {% else %}
+          <span class="missing">not scored</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
